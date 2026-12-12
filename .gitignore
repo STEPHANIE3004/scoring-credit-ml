@@ -2,6 +2,8 @@ __pycache__/
 *.pyc
 *.pkl
 data/
+models/
 *.png
 !docs/*.png
 .ipynb_checkpoints/
+.pytest_cache/

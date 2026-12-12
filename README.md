@@ -42,21 +42,54 @@ Ce pipeline implémente les **mêmes étapes qu'un modèle de scoring bancaire r
 
 ---
 
-## 💡 Exemple de scoring en production
+## 🚀 Mise en production : API, tests, Docker, CI
 
-```
-[DEMO] Scoring d'un nouveau client :
-  Probabilite de defaut : 5.23%
-  Score credit          : 947/1000
-  Niveau de risque      : FAIBLE
-  Decision              : ACCORDE
+Le modèle est servi par une **API FastAPI** qui valide chaque demande (catégories autorisées, âge minimum, montants positifs) avant de calculer le score.
 
-[DEMO] Client à risque élevé :
-  Probabilite de defaut : 34.7%
-  Score credit          : 612/1000
-  Niveau de risque      : ELEVE
-  Decision              : REFUSE ou CONDITIONS RENFORCEES
+```bash
+pip install -r requirements.txt -r requirements-api.txt
+python train.py --sans-variables-sensibles   # entraîne et enregistre models/model.joblib + metrics.json
+uvicorn api.main:app --reload                # documentation interactive : http://localhost:8000/docs
 ```
+
+Exemple d'appel :
+
+```bash
+curl -X POST http://localhost:8000/score -H "Content-Type: application/json" -d '{
+  "checking_status": ">=200", "duration": 12, "credit_history": "all paid",
+  "purpose": "furniture/equipment", "credit_amount": 5000, "savings_status": "500<=X<1000",
+  "employment": ">=7", "installment_commitment": 2, "other_parties": "none",
+  "residence_since": 4, "property_magnitude": "real estate", "age": 38,
+  "other_payment_plans": "none", "housing": "own", "existing_credits": 1,
+  "job": "skilled", "num_dependents": 1, "own_telephone": "yes"}'
+```
+
+Réponse : `{"prob_defaut": ..., "score": ..., "risque": "FAIBLE|MOYEN|ELEVE", "decision": ...}`.
+Seuils : risque faible sous 15 %, moyen sous 40 % ; crédit accordé sous 35 % de probabilité de défaut.
+
+**Avec Docker** (le modèle est entraîné pendant la construction de l'image) :
+
+```bash
+docker build -t scoring-credit-api .
+docker run -p 8000:8000 scoring-credit-api
+```
+
+**Tests** : `pip install -r requirements-dev.txt && pytest -q` (8 tests, sur un modèle entraîné à partir de données synthétiques, sans connexion). L'intégration continue GitHub Actions lance les tests puis construit et démarre l'image Docker à chaque push.
+
+### Variables sensibles : les retirer ne coûte rien
+
+Le jeu German Credit contient `personal_status` (qui mélange sexe et situation familiale) et `foreign_worker`. Un vrai octroi de crédit en Europe ne peut pas s'appuyer sur ces critères. `train.py --sans-variables-sensibles` les retire, et c'est l'option par défaut de l'image Docker. Un test vérifie qu'avec ce modèle, changer le sexe déclaré ne change pas le score.
+
+| Random Forest, même découpage | AUC-ROC | Gini | KS |
+| --- | --- | --- | --- |
+| 20 variables | 0,805 | 0,610 | 0,49 |
+| Sans les 2 variables sensibles | 0,812 | 0,625 | 0,48 |
+
+Sur ce découpage, le modèle sans variables sensibles est même légèrement meilleur ; l'écart est trop faible pour conclure à une amélioration, mais il montre qu'elles n'apportaient rien d'indispensable.
+
+### Exemple de scoring
+
+Le client de démonstration (compte courant ≥ 200, crédit de 5 000 sur 12 mois, 38 ans, propriétaire) obtient avec le modèle à 20 variables une probabilité de défaut de **43,6 %**, soit un score de 564/1000 : risque élevé, crédit refusé ou sous conditions. Un profil peut sembler sûr à l'œil et rester risqué pour le modèle : c'est exactement ce que l'interprétation des variables (SHAP) permettrait d'expliquer, une piste d'amélioration.
 
 ---
 
@@ -109,14 +142,15 @@ Le pipeline garantit l'absence de data leakage : `fit` uniquement sur le train s
 
 ```
 scoring-credit-ml/
-├── scoring_credit.py      ← Pipeline principal (génération → entraînement → scoring)
-├── data/
-│   └── credit_data.csv    ← Dataset généré automatiquement
-├── models/
-│   └── *.pkl              ← Modèles sauvegardés (joblib)
-├── docs/
-│   └── screenshot_scoring.png
-├── requirements.txt
+├── scoring_credit.py        ← Benchmark des 4 modèles, rapport graphique
+├── train.py                 ← Entraîne le modèle servi par l'API (option --sans-variables-sensibles)
+├── service.py               ← Calcul du score, du niveau de risque et de la décision
+├── api/main.py              ← API FastAPI : /health et /score
+├── tests/                   ← 8 tests pytest (API, validation, seuils, variables sensibles)
+├── Dockerfile               ← Image de l'API
+├── .github/workflows/ci.yml ← Tests + construction Docker à chaque push
+├── docs/screenshot_scoring.png
+├── requirements.txt, requirements-api.txt, requirements-dev.txt
 └── README.md
 ```
 
