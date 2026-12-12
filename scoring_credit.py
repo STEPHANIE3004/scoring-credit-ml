@@ -353,7 +353,7 @@ def main():
     sauvegarder_modele(resultats[best_nom]["pipe"], best_nom)
 
     # 6. Demo scoring
-    print("\n[DEMO] Scoring d'un nouveau client (profil faible risque) :")
+    print("\n[DEMO] Scoring d'un nouveau client :")
     client_a = {
         "checking_status": ">=200", "duration": 12, "credit_history": "all paid",
         "purpose": "furniture/equipment", "credit_amount": 5000,
@@ -376,7 +376,7 @@ def main():
     score = int((1 - prob) * 1000)
     print("  Probabilite de defaut : {:.2%}".format(prob))
     print("  Score credit          : {}/1000".format(score))
-    print("  Risque                : {}".format("FAIBLE" if prob < 0.15 else "MOYEN"))
+    print("  Risque                : {}".format("FAIBLE" if prob < 0.15 else ("MOYEN" if prob < 0.40 else "ELEVE")))
     print("  Decision              : {}".format("ACCORDE" if prob < 0.35 else "REFUSE"))
 
     # 7. Visualisation

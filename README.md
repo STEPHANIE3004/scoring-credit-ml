@@ -30,10 +30,12 @@ Ce pipeline implémente les **mêmes étapes qu'un modèle de scoring bancaire r
 
 | Modèle | AUC-ROC | Gini | KS-Statistic |
 |--------|---------|------|-------------|
-| **Random Forest** | **0.804** | **0.608** | **0.47** |
-| XGBoost + SMOTE | 0.802 | 0.604 | 0.46 |
-| Gradient Boosting | 0.786 | 0.572 | 0.44 |
-| Logistic Regression | 0.740 | 0.481 | 0.38 |
+| **Random Forest** | **0.805** | **0.610** | **0.49** |
+| XGBoost + SMOTE | 0.800 | 0.600 | 0.52 |
+| Gradient Boosting | 0.787 | 0.573 | 0.46 |
+| Logistic Regression | 0.740 | 0.481 | 0.39 |
+
+Mesures sur un seul découpage (200 clients de test). En validation croisée répétée (5 × 5 découpages), l'AUC moyenne du Random Forest est de **0,79** : c'est l'estimation la plus représentative.
 
 **Lecture des métriques :**  
 - **AUC-ROC** : capacité discriminante globale (1 = parfait, 0.5 = aléatoire). Seuil acceptable Bâle II : > 0.70 ✅  
@@ -76,7 +78,7 @@ docker run -p 8000:8000 scoring-credit-api
 
 **Tests** : `pip install -r requirements-dev.txt && pytest -q` (8 tests, sur un modèle entraîné à partir de données synthétiques, sans connexion). L'intégration continue GitHub Actions lance les tests puis construit et démarre l'image Docker à chaque push.
 
-### Variables sensibles : les retirer ne coûte rien
+### Variables sensibles : les retirer ne coûte presque rien
 
 Le jeu German Credit contient `personal_status` (qui mélange sexe et situation familiale) et `foreign_worker`. Un vrai octroi de crédit en Europe ne peut pas s'appuyer sur ces critères. `train.py --sans-variables-sensibles` les retire, et c'est l'option par défaut de l'image Docker. Un test vérifie qu'avec ce modèle, changer le sexe déclaré ne change pas le score.
 
@@ -85,7 +87,7 @@ Le jeu German Credit contient `personal_status` (qui mélange sexe et situation 
 | 20 variables | 0,805 | 0,610 | 0,49 |
 | Sans les 2 variables sensibles | 0,812 | 0,625 | 0,48 |
 
-Sur ce découpage, le modèle sans variables sensibles est même légèrement meilleur ; l'écart est trop faible pour conclure à une amélioration, mais il montre qu'elles n'apportaient rien d'indispensable.
+Sur ce découpage, le modèle sans variables sensibles est légèrement meilleur, mais cet avantage vient du découpage : en validation croisée répétée (5 × 5), l'AUC moyenne est de 0,788 avec ces variables et de 0,786 sans. La différence est négligeable, elles n'apportaient donc rien d'indispensable.
 
 ### Exemple de scoring
 
@@ -107,8 +109,6 @@ Le client de démonstration (compte courant ≥ 200, crédit de 5 000 sur 12 moi
 | `employment` | Ancienneté emploi | Stabilité des revenus |
 | `age` | Âge du client | Profil de risque cycle de vie |
 | `housing` | Statut logement | Stabilité patrimoniale |
-| `duree_credit` | Durée (mois) | Exposition temporelle |
-| `possession_bien` | Propriétaire ? (0/1) | Collatéral implicite |
 
 ---
 
@@ -159,12 +159,12 @@ scoring-credit-ml/
 ```bash
 pip install -r requirements.txt
 python scoring_credit.py
-# → Génère données, entraîne 3 modèles, affiche métriques + rapport graphique 6 panneaux
+# → Télécharge les données, entraîne 4 modèles, affiche métriques + rapport graphique 6 panneaux
 ```
 
 ## 🛠️ Technologies
 
-**Python 3** · **scikit-learn** (Pipeline, StratifiedKFold, GridSearch) · **pandas** · **numpy** · **matplotlib** · **joblib**
+**Python 3** · **scikit-learn** (Pipeline, StratifiedKFold) · **pandas** · **numpy** · **matplotlib** · **joblib**
 
 ## 👩‍💻 Auteure
 

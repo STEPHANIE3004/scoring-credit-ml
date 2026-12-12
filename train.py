@@ -25,7 +25,7 @@ from scoring_credit import (RANDOM_STATE, TEST_SIZE, charger_dataset,
                             construire_modeles, construire_preprocessor)
 
 VARIABLES_SENSIBLES = ["personal_status", "foreign_worker"]
-MODEL_NAME = "Random Forest"  # meilleur modèle du benchmark (AUC 0,804)
+MODEL_NAME = "Random Forest"  # meilleur modèle du benchmark (AUC 0,805)
 
 
 def ks_stat(y_true, prob):
