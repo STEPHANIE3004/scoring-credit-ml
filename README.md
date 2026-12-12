@@ -51,8 +51,11 @@ Le modèle est servi par une **API FastAPI** qui valide chaque demande (catégor
 ```bash
 pip install -r requirements.txt -r requirements-api.txt
 python train.py --sans-variables-sensibles   # entraîne et enregistre models/model.joblib + metrics.json
-uvicorn api.main:app --reload                # documentation interactive : http://localhost:8000/docs
+uvicorn api.main:app --reload
 ```
+
+- **http://localhost:8000/** : page de démonstration (`demo.html`). Elle appelle l'API à chaque calcul ; les champs, les seuils, les métriques et l'importance des variables viennent du modèle chargé. Ouverte directement depuis le disque, sans l'API, elle ne peut rien calculer.
+- **http://localhost:8000/docs** : documentation interactive.
 
 Exemple d'appel :
 
@@ -76,7 +79,7 @@ docker build -t scoring-credit-api .
 docker run -p 8000:8000 scoring-credit-api
 ```
 
-**Tests** : `pip install -r requirements-dev.txt && pytest -q` (8 tests, sur un modèle entraîné à partir de données synthétiques, sans connexion). L'intégration continue GitHub Actions lance les tests puis construit et démarre l'image Docker à chaque push.
+**Tests** : `pip install -r requirements-dev.txt && pytest -q` (16 tests, sur un modèle entraîné à partir de données synthétiques, sans connexion). L'intégration continue GitHub Actions lance les tests puis construit et démarre l'image Docker à chaque push.
 
 ### Variables sensibles : les retirer ne coûte presque rien
 
@@ -91,7 +94,7 @@ Sur ce découpage, le modèle sans variables sensibles est légèrement meilleur
 
 ### Exemple de scoring
 
-Le client de démonstration (compte courant ≥ 200, crédit de 5 000 sur 12 mois, 38 ans, propriétaire) obtient avec le modèle à 20 variables une probabilité de défaut de **43,6 %**, soit un score de 564/1000 : risque élevé, crédit refusé ou sous conditions. Un profil peut sembler sûr à l'œil et rester risqué pour le modèle : c'est exactement ce que l'interprétation des variables (SHAP) permettrait d'expliquer, une piste d'amélioration.
+Le client de démonstration (compte courant ≥ 200, crédit de 5 000 sur 12 mois, 38 ans, propriétaire) obtient avec le modèle à 20 variables une probabilité de défaut de **43,6 %**, soit un score de 564/1000 : risque élevé, crédit refusé ou sous conditions. Avec le modèle sans variables sensibles, celui de la page de démonstration, il obtient 40,7 % et 593/1000, pour la même décision. Un profil peut sembler sûr à l'œil et rester risqué pour le modèle : c'est exactement ce que l'interprétation des variables (SHAP) permettrait d'expliquer, une piste d'amélioration.
 
 ---
 
@@ -145,8 +148,9 @@ scoring-credit-ml/
 ├── scoring_credit.py        ← Benchmark des 4 modèles, rapport graphique
 ├── train.py                 ← Entraîne le modèle servi par l'API (option --sans-variables-sensibles)
 ├── service.py               ← Calcul du score, du niveau de risque et de la décision
-├── api/main.py              ← API FastAPI : /health et /score
-├── tests/                   ← 8 tests pytest (API, validation, seuils, variables sensibles)
+├── api/main.py              ← API FastAPI : / (démo), /health, /modele et /score
+├── demo.html                ← Page de démonstration, servie par l'API
+├── tests/                   ← 16 tests pytest (API, démo, validation, seuils, variables sensibles)
 ├── Dockerfile               ← Image de l'API
 ├── .github/workflows/ci.yml ← Tests + construction Docker à chaque push
 ├── docs/screenshot_scoring.png

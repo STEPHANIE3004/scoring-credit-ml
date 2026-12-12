@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MPLBACKEND=Agg
 COPY requirements.txt requirements-api.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -r requirements-api.txt
 
-COPY scoring_credit.py service.py train.py ./
+COPY scoring_credit.py service.py train.py demo.html ./
 COPY api ./api
 
 # Le modèle est entraîné pendant la construction de l'image (téléchargement du jeu German Credit).

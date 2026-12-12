@@ -2,9 +2,10 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>💳 Scoring Crédit ML — Évaluation Bancaire</title>
 <style>
-  :root{--bg:#080c14;--bg2:#0e1623;--bg3:#131e30;--border:#1c2d42;--text:#d0e8ff;--muted:#4a6a8a;--blue:#1e90ff;--green:#00e676;--yellow:#ffd740;--red:#ff3d3d;--gold:#ffc107}
+  :root{--bg:#080c14;--bg2:#0e1623;--bg3:#131e30;--border:#1c2d42;--text:#d0e8ff;--muted:#7f9fbf;--blue:#1e90ff;--green:#00e676;--yellow:#ffd740;--red:#ff3d3d;--gold:#ffc107}
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
   header{background:linear-gradient(135deg,#0a1428,#0e2040);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:14px}
@@ -29,10 +30,10 @@
 
   /* Score display */
   .score-big{text-align:center;padding:20px}
-  .score-num{font-size:72px;font-weight:800;line-height:1;font-family:'Courier New',monospace}
+  .score-num{font-size:56px;margin-top:8px;font-weight:800;line-height:1;font-family:'Courier New',monospace}
   .score-label{font-size:13px;color:var(--muted);margin-top:4px}
   .score-arc{display:block;margin:0 auto}
-  .decision{font-size:20px;font-weight:700;padding:10px 24px;border-radius:8px;display:inline-block;margin-top:12px}
+  .decision{font-size:15px;font-weight:700;padding:10px 24px;border-radius:8px;display:inline-block;margin-top:12px}
   .decision.accorde{background:#0a2016;color:var(--green);border:2px solid var(--green)}
   .decision.refuse{background:#1a0000;color:var(--red);border:2px solid var(--red)}
 
@@ -48,7 +49,7 @@
 
   /* Feature importance bars */
   .feat-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-  .feat-name{font-size:10px;color:var(--muted);width:130px;text-align:right;flex-shrink:0}
+  .feat-name{font-size:10px;color:var(--muted);width:170px;text-align:right;flex-shrink:0}
   .feat-bar{flex:1;height:12px;border-radius:3px;background:var(--border);overflow:hidden}
   .feat-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--gold));transition:width 1s}
   .feat-val{font-size:10px;color:var(--muted);min-width:36px}
@@ -57,89 +58,72 @@
   .history-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px}
   .history-table th{background:var(--bg3);padding:6px 8px;text-align:left;color:var(--muted);font-size:10px;font-weight:600}
   .history-table td{padding:5px 8px;border-top:1px solid var(--border)}
+
+  .alerte{max-width:1168px;margin:16px auto 0;padding:10px 14px;border:1px solid var(--red);border-radius:8px;background:#1a0000;color:#ffb3b3;font-size:13px}
+  .field{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .resultats{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .prob{font-size:36px;font-weight:800;text-align:center;margin:10px 0}
+  .echelle{display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}
+  #risk-level{text-align:center;margin-top:12px;font-size:15px;font-weight:700}
+  .note{text-align:center;margin-top:6px;font-size:11px;color:var(--muted)}
+  @media(max-width:820px){.main,.duo{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap}.model-badge{margin-left:0}.feat-name{width:120px}}
 </style>
 </head>
 <body>
 <header>
   <span style="font-size:26px">💳</span>
-  <div><h1>Scoring Crédit ML — Évaluation Bancaire</h1><div class="sub">Random Forest · XGBoost · SMOTE · AUC=0.805 · Gini=0.610 · KS=0.49 · German Credit UCI</div></div>
-  <div class="model-badge">🤖 Random Forest · German Credit UCI · 1000 clients</div>
+  <div><h1>Scoring Crédit ML — Évaluation Bancaire</h1><div class="sub">Scores calculés en direct par l'API · German Credit UCI (1000 clients, montants en DM)</div></div>
+  <div class="model-badge" id="model-badge">Connexion à l'API…</div>
 </header>
 
-<div class="main">
-  <!-- Form -->
-  <div>
-    <div class="panel">
-      <div class="ptitle">👤 Profil du demandeur</div>
-      <div class="form-grid">
-        <div class="field"><label>Âge</label><input type="number" id="f-age" value="32" min="18" max="75"></div>
-        <div class="field"><label>Type d'emploi</label>
-          <select id="f-emploi">
-            <option value="CDI" selected>CDI</option>
-            <option value="CDD">CDD</option>
-            <option value="Independant">Indépendant</option>
-            <option value="Retraite">Retraité</option>
-          </select>
-        </div>
-        <div class="field"><label>Revenu annuel (€)</label><input type="number" id="f-revenu" value="35000"></div>
-        <div class="field"><label>Ancienneté emploi (ans)</label><input type="number" id="f-anciennete" value="5" min="0" max="40"></div>
-        <div class="field"><label>Nb crédits actifs</label><input type="number" id="f-nbcredits" value="2" min="0" max="8"></div>
-        <div class="field"><label>Ratio endettement</label><input type="number" id="f-ratio" value="0.28" step="0.01" min="0" max="1"></div>
-        <div class="field"><label>Score CB (300-850)</label><input type="number" id="f-cb" value="680" min="300" max="850"></div>
-        <div class="field"><label>Montant crédit (€)</label><input type="number" id="f-montant" value="15000"></div>
-        <div class="field"><label>Durée (mois)</label>
-          <select id="f-duree">
-            <option>12</option><option>24</option><option>36</option>
-            <option value="48" selected>48</option><option>60</option><option>84</option><option>120</option>
-          </select>
-        </div>
-        <div class="field"><label>Possession bien</label>
-          <select id="f-bien"><option value="1" selected>Oui</option><option value="0">Non</option></select>
-        </div>
-      </div>
-      <button class="btn-score" onclick="calculerScore()">⚡ Calculer le score crédit</button>
-      <button class="btn-reset" onclick="randomClient()">🎲 Client aléatoire</button>
-    </div>
-  </div>
+<div class="alerte" id="alerte" role="alert" hidden></div>
 
-  <!-- Results -->
-  <div style="display:flex;flex-direction:column;gap:14px">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
-      <!-- Score gauge -->
+<div class="main">
+  <!-- Formulaire, construit à partir de GET /modele -->
+  <form class="panel" id="formulaire">
+    <div class="ptitle">👤 Profil du demandeur</div>
+    <div class="form-grid" id="champs"></div>
+    <button class="btn-score" type="submit" disabled>⚡ Calculer le score crédit</button>
+    <button class="btn-reset" type="button" id="btn-aleatoire" disabled>🎲 Client aléatoire</button>
+  </form>
+
+  <!-- Résultats -->
+  <div class="resultats">
+    <div class="duo">
       <div class="panel score-big">
         <div class="ptitle">📊 Score crédit</div>
         <canvas class="score-arc" id="score-canvas" width="220" height="130"></canvas>
-        <div class="score-num" id="score-num" style="color:var(--green)">—</div>
+        <div class="score-num" id="score-num">—</div>
         <div class="score-label">/ 1000 points</div>
-        <div id="decision-badge" style="margin-top:10px;text-align:center"></div>
+        <div id="decision-badge"></div>
       </div>
 
-      <!-- Risk + metrics -->
       <div class="panel">
         <div class="ptitle">📉 Probabilité de défaut</div>
-        <div style="font-size:36px;font-weight:800;text-align:center;margin:10px 0" id="prob-display" style="color:var(--green)">—%</div>
-        <div class="risk-bar"><div class="risk-needle" id="risk-needle" style="left:5%"></div></div>
-        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted)"><span>FAIBLE</span><span>MOYEN</span><span>ÉLEVÉ</span></div>
+        <div class="prob" id="prob-display">—</div>
+        <div class="risk-bar"><div class="risk-needle" id="risk-needle" style="left:0%"></div></div>
+        <div class="echelle"><span>0 %</span><span>50 %</span><span>100 %</span></div>
+        <div id="risk-level">—</div>
+        <div class="note" id="seuils"></div>
         <div class="metrics">
-          <div class="metric"><div class="metric-val">0.805</div><div class="metric-name">AUC-ROC</div></div>
-          <div class="metric"><div class="metric-val">0.610</div><div class="metric-name">Gini</div></div>
-          <div class="metric"><div class="metric-val">0.49</div><div class="metric-name">KS-Stat</div></div>
+          <div class="metric"><div class="metric-val" id="m-auc_roc">—</div><div class="metric-name">AUC-ROC</div></div>
+          <div class="metric"><div class="metric-val" id="m-gini">—</div><div class="metric-name">Gini</div></div>
+          <div class="metric"><div class="metric-val" id="m-ks">—</div><div class="metric-name">KS-Stat</div></div>
         </div>
-        <div id="risk-level" style="text-align:center;margin-top:12px;font-size:14px;font-weight:700;padding:6px;border-radius:6px">—</div>
       </div>
     </div>
 
-    <!-- Feature importance -->
     <div class="panel">
-      <div class="ptitle">🔍 Importance des variables — Random Forest (German Credit UCI · SMOTE)</div>
+      <div class="ptitle">🔍 Importance des variables dans le modèle</div>
       <div id="feat-bars"></div>
     </div>
 
-    <!-- History -->
     <div class="panel">
       <div class="ptitle">📋 Dernières évaluations</div>
       <table class="history-table">
-        <tr><th>Plaque</th><th>Âge</th><th>Revenu</th><th>Emploi</th><th>Score</th><th>Prob.</th><th>Décision</th></tr>
+        <thead><tr><th>Âge</th><th>Montant</th><th>Durée</th><th>Score</th><th>Prob.</th><th>Décision</th></tr></thead>
         <tbody id="history-body"></tbody>
       </table>
     </div>
@@ -147,113 +131,189 @@
 </div>
 
 <script>
-const FEATURES = [
-  {name:'Score CB (historique)',importance:0.28},
-  {name:'Ratio endettement',importance:0.22},
-  {name:'Revenu annuel',importance:0.18},
-  {name:'Montant crédit',importance:0.10},
-  {name:'Ancienneté emploi',importance:0.08},
-  {name:'Âge',importance:0.06},
-  {name:'Durée crédit',importance:0.04},
-  {name:'Nb crédits actifs',importance:0.03},
-  {name:'Type emploi',importance:0.03},
-  {name:'Possession bien',importance:0.02},
-];
+// Seuls les libellés français sont ici : champs, valeurs permises, seuils,
+// métriques et importances viennent de l'API.
+const LIBELLES = {
+  checking_status: 'Compte courant (DM)', duration: 'Durée (mois)', credit_history: 'Historique de crédit',
+  purpose: 'Objet du crédit', credit_amount: 'Montant (DM)', savings_status: 'Épargne (DM)',
+  employment: 'Ancienneté emploi (ans)', installment_commitment: 'Taux de mensualité (1 à 4)',
+  personal_status: 'Sexe et situation', other_parties: 'Co-emprunteur ou garant',
+  residence_since: 'Ancienneté logement (1 à 4)', property_magnitude: 'Patrimoine', age: 'Âge',
+  other_payment_plans: 'Autres crédits en cours', housing: 'Logement', existing_credits: 'Crédits dans la banque',
+  job: 'Qualification', num_dependents: 'Personnes à charge', own_telephone: 'Téléphone',
+  foreign_worker: 'Travailleur étranger',
+};
+const VALEURS = {
+  checking_status: {'no checking': 'Aucun compte'},
+  credit_history: {'no credits/all paid': 'Aucun crédit, ou tous remboursés', 'all paid': 'Tous remboursés ici',
+    'existing paid': 'En cours, bien payés', 'delayed previously': 'Retards passés',
+    'critical/other existing credit': 'Critique, ou crédits ailleurs'},
+  purpose: {'new car': 'Voiture neuve', 'used car': "Voiture d'occasion", 'furniture/equipment': 'Meubles, équipement',
+    'radio/tv': 'Radio, TV', 'domestic appliance': 'Électroménager', 'repairs': 'Réparations', 'education': 'Études',
+    'retraining': 'Reconversion', 'business': 'Professionnel', 'other': 'Autre'},
+  savings_status: {'no known savings': 'Aucune connue'},
+  employment: {'unemployed': 'Sans emploi'},
+  personal_status: {'male div/sep': 'Homme divorcé ou séparé', 'female div/dep/mar': 'Femme divorcée ou mariée',
+    'male single': 'Homme célibataire', 'male mar/wid': 'Homme marié ou veuf'},
+  other_parties: {'none': 'Aucun', 'co applicant': 'Co-emprunteur', 'guarantor': 'Garant'},
+  property_magnitude: {'real estate': 'Immobilier', 'life insurance': 'Assurance vie', 'car': 'Voiture',
+    'no known property': 'Aucun connu'},
+  other_payment_plans: {'bank': 'Banque', 'stores': 'Magasins', 'none': 'Aucun'},
+  housing: {'rent': 'Locataire', 'own': 'Propriétaire', 'for free': 'Logé gratuitement'},
+  job: {'unemp/unskilled non res': 'Sans emploi ou non qualifié, non résident', 'unskilled resident': 'Non qualifié, résident',
+    'skilled': 'Qualifié', 'high qualif/self emp/mgmt': 'Cadre, indépendant'},
+  own_telephone: {'none': 'Non', 'yes': 'Oui'},
+  foreign_worker: {'yes': 'Oui', 'no': 'Non'},
+};
+// Client d'exemple du README
+const EXEMPLE = {
+  checking_status: '>=200', duration: 12, credit_history: 'all paid', purpose: 'furniture/equipment',
+  credit_amount: 5000, savings_status: '500<=X<1000', employment: '>=7', installment_commitment: 2,
+  personal_status: 'male single', other_parties: 'none', residence_since: 4, property_magnitude: 'real estate',
+  age: 38, other_payment_plans: 'none', housing: 'own', existing_credits: 1, job: 'skilled', num_dependents: 1,
+  own_telephone: 'yes', foreign_worker: 'yes',
+};
+// Étendues réalistes du tirage aléatoire (celles du jeu de données), plus étroites que les limites de l'API
+const TIRAGE = {duration: [4, 72], credit_amount: [250, 18000], age: [19, 75], existing_credits: [1, 4], num_dependents: [1, 2]};
+const COULEURS = {FAIBLE: '#00e676', MOYEN: '#ffd740', ELEVE: '#ff3d3d'};
 
-function renderFeatBars() {
-  const c = document.getElementById('feat-bars');
-  c.innerHTML = FEATURES.map(f => `
-    <div class="feat-row">
-      <div class="feat-name">${f.name}</div>
-      <div class="feat-bar"><div class="feat-fill" style="width:${f.importance*100/0.28*100}%"></div></div>
-      <div class="feat-val">${(f.importance*100).toFixed(1)}%</div>
-    </div>
-  `).join('');
+const $ = id => document.getElementById(id);
+const pct = (x, n = 1) => (x * 100).toFixed(n).replace('.', ',') + ' %';
+let modele = null;
+
+function element(balise, texte, classe) {
+  const e = document.createElement(balise);
+  if (texte !== undefined) e.textContent = texte;
+  if (classe) e.className = classe;
+  return e;
 }
 
-function drawScoreArc(canvas, score) {
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height, cx = W/2, cy = H - 10, r = H - 22;
-  ctx.clearRect(0,0,W,H);
-  ctx.beginPath(); ctx.arc(cx,cy,r,Math.PI,2*Math.PI);
-  ctx.strokeStyle='#1c2d42'; ctx.lineWidth=18; ctx.stroke();
-  const pct = score / 1000;
-  const color = score >= 700 ? '#00e676' : score >= 450 ? '#ffd740' : '#ff3d3d';
-  ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, Math.PI + pct*Math.PI);
-  ctx.strokeStyle = color; ctx.lineWidth = 18; ctx.stroke();
-  ctx.beginPath(); ctx.arc(cx,cy,8,0,Math.PI*2);
-  ctx.fillStyle = color; ctx.fill();
+function alerter(message) {
+  $('alerte').textContent = message || '';
+  $('alerte').hidden = !message;
 }
 
-function calculerScore() {
-  const age = +document.getElementById('f-age').value;
-  const revenu = +document.getElementById('f-revenu').value;
-  const anc = +document.getElementById('f-anciennete').value;
-  const nb = +document.getElementById('f-nbcredits').value;
-  const ratio = +document.getElementById('f-ratio').value;
-  const cb = +document.getElementById('f-cb').value;
-  const montant = +document.getElementById('f-montant').value;
-  const duree = +document.getElementById('f-duree').value;
-  const emploi = document.getElementById('f-emploi').value;
-  const bien = +document.getElementById('f-bien').value;
-  const emploiScore = emploi==='CDI'?-0.5:emploi==='CDD'?0.3:emploi==='Independant'?0.6:-0.2;
-  const logit = -1.5
-    + 0.015*Math.min(Math.max(35-age,-20),20)
-    - 0.000008*revenu
-    - 0.04*anc
-    + 0.20*nb
-    + 2.5*ratio
-    - 0.003*cb
-    + 0.0000003*montant
-    + emploiScore
-    - 0.3*bien
-    + (Math.random()-0.5)*0.4;
-  const prob = 1/(1+Math.exp(-logit));
-  const score = Math.round((1-prob)*1000);
-  const risque = prob<0.15?'FAIBLE':prob<0.40?'MOYEN':'ÉLEVÉ';
-  const decision = prob<0.30?'ACCORDE':'REFUSE';
-  const color = score>=700?'var(--green)':score>=450?'var(--yellow)':'var(--red)';
-
-  // Update UI
-  const canvas = document.getElementById('score-canvas');
-  drawScoreArc(canvas, score);
-  document.getElementById('score-num').textContent = score;
-  document.getElementById('score-num').style.color = color;
-  const pctProb = (prob*100).toFixed(1);
-  document.getElementById('prob-display').textContent = pctProb + '%';
-  document.getElementById('prob-display').style.color = color;
-  document.getElementById('risk-needle').style.left = Math.min(95, prob*100)+'%';
-  const rl = document.getElementById('risk-level');
-  if(decision==='ACCORDE'){rl.textContent='✅ CRÉDIT ACCORDÉ — Risque '+risque;rl.style.background='#0a2016';rl.style.color='var(--green)';rl.style.border='1px solid var(--green)';}
-  else{rl.textContent='❌ CRÉDIT REFUSÉ — Risque '+risque;rl.style.background='#1a0000';rl.style.color='var(--red)';rl.style.border='1px solid var(--red)';}
-  document.getElementById('decision-badge').innerHTML = `<span class="decision ${decision.toLowerCase()}">${decision==='ACCORDE'?'✅ ACCORDÉ':'❌ REFUSÉ'}</span>`;
-
-  // History
-  const tbody = document.getElementById('history-body');
-  const row = document.createElement('tr');
-  row.innerHTML = `<td>${age} ans</td><td>${age}</td><td>${revenu.toLocaleString()}€</td><td>${emploi}</td><td style="color:${color};font-weight:700">${score}</td><td>${pctProb}%</td><td style="color:${decision==='ACCORDE'?'var(--green)':'var(--red)'}">● ${decision}</td>`;
-  tbody.insertBefore(row, tbody.firstChild);
-  if(tbody.children.length > 6) tbody.removeChild(tbody.lastChild);
+async function appeler(chemin, options) {
+  let r;
+  try { r = await fetch(chemin, options); }
+  catch { throw new Error("API injoignable. Lance « uvicorn api.main:app » puis ouvre http://localhost:8000/"); }
+  const corps = await r.json().catch(() => ({}));
+  if (r.ok) return corps;
+  const d = corps.detail;
+  throw new Error(Array.isArray(d)
+    ? 'Valeur refusée : ' + d.map(e => LIBELLES[e.loc.at(-1)] || e.loc.at(-1)).join(', ')
+    : d || `Erreur ${r.status} de l'API`);
 }
 
-function randomClient() {
-  const emplois = ['CDI','CDD','Independant','Retraite'];
-  document.getElementById('f-age').value = Math.floor(Math.random()*50)+20;
-  document.getElementById('f-revenu').value = Math.floor(Math.random()*60000)+18000;
-  document.getElementById('f-anciennete').value = Math.floor(Math.random()*20);
-  document.getElementById('f-nbcredits').value = Math.floor(Math.random()*6);
-  document.getElementById('f-ratio').value = (Math.random()*0.7).toFixed(2);
-  document.getElementById('f-cb').value = Math.floor(Math.random()*550)+300;
-  document.getElementById('f-montant').value = Math.floor(Math.random()*80000)+5000;
-  document.getElementById('f-emploi').value = emplois[Math.floor(Math.random()*4)];
-  document.getElementById('f-bien').value = Math.random()>0.4?'1':'0';
-  calculerScore();
+function construireFormulaire() {
+  for (const [nom, regle] of Object.entries(modele.champs)) {
+    const bloc = element('div', undefined, 'field');
+    const label = element('label', LIBELLES[nom] || nom);
+    label.htmlFor = 'f-' + nom;
+    let saisie;
+    if (regle.valeurs) {
+      saisie = element('select');
+      for (const v of regle.valeurs) saisie.add(new Option(VALEURS[nom]?.[v] || v.replace('<=X<', ' à '), v));
+    } else {
+      saisie = element('input');
+      saisie.type = 'number';
+      saisie.required = true;
+      saisie.min = regle.min;
+      if (regle.max !== null) saisie.max = regle.max;
+    }
+    saisie.id = 'f-' + nom;
+    saisie.value = EXEMPLE[nom];
+    bloc.append(label, saisie);
+    $('champs').append(bloc);
+  }
 }
 
-// Init
-renderFeatBars();
-drawScoreArc(document.getElementById('score-canvas'), 0);
-calculerScore();
+function afficherModele() {
+  const {metriques, seuils, importances} = modele;
+  $('model-badge').textContent = `🤖 ${modele.modele} · ${Object.keys(modele.champs).length} variables` +
+    (modele.variables_sensibles_retirees ? ' · sans variables sensibles' : '');
+  for (const [k, v] of Object.entries(metriques)) $('m-' + k).textContent = v === null ? '—' : v.toFixed(3).replace('.', ',');
+  $('seuils').textContent = `Risque faible sous ${pct(seuils.risque_faible, 0)}, moyen sous ${pct(seuils.risque_moyen, 0)}. ` +
+    `Crédit accordé sous ${pct(seuils.decision, 0)}. Probabilité non calibrée.`;
+  const max = importances[0].importance;
+  for (const {variable, importance} of importances) {
+    const ligne = element('div', undefined, 'feat-row');
+    const barre = element('div', undefined, 'feat-bar');
+    const plein = element('div', undefined, 'feat-fill');
+    plein.style.width = importance / max * 100 + '%';
+    barre.append(plein);
+    ligne.append(element('div', LIBELLES[variable] || variable, 'feat-name'), barre, element('div', pct(importance), 'feat-val'));
+    $('feat-bars').append(ligne);
+  }
+}
+
+function dessinerArc(score, couleur) {
+  const canvas = $('score-canvas'), ctx = canvas.getContext('2d');
+  const cx = canvas.width / 2, cy = canvas.height - 10, r = canvas.width / 2 - 14;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.lineWidth = 18;
+  for (const [fin, teinte] of [[1, '#1c2d42'], [score / 1000, couleur]]) {
+    ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, Math.PI * (1 + fin));
+    ctx.strokeStyle = teinte; ctx.stroke();
+  }
+}
+
+function afficherResultat(client, res) {
+  const couleur = COULEURS[res.risque];
+  const accorde = res.decision === 'ACCORDE';
+  dessinerArc(res.score, couleur);
+  $('score-num').textContent = res.score;
+  $('prob-display').textContent = pct(res.prob_defaut);
+  $('score-num').style.color = $('prob-display').style.color = couleur;
+  $('risk-needle').style.left = res.prob_defaut * 100 + '%';
+  $('risk-level').textContent = 'Risque ' + {FAIBLE: 'faible', MOYEN: 'moyen', ELEVE: 'élevé'}[res.risque];
+  $('risk-level').style.color = couleur;
+  $('decision-badge').replaceChildren(element('span',
+    accorde ? '✅ Accordé' : '❌ Refusé ou conditions renforcées', 'decision ' + (accorde ? 'accorde' : 'refuse')));
+
+  const ligne = element('tr');
+  for (const t of [client.age + ' ans', client.credit_amount.toLocaleString('fr-FR') + ' DM', client.duration + ' mois',
+                   res.score, pct(res.prob_defaut), accorde ? 'Accordé' : 'Refusé ou conditions']) ligne.append(element('td', t));
+  ligne.lastChild.style.color = accorde ? 'var(--green)' : 'var(--red)';
+  $('history-body').prepend(ligne);
+  if ($('history-body').children.length > 6) $('history-body').lastChild.remove();
+}
+
+async function calculer() {
+  const client = {};
+  for (const [nom, regle] of Object.entries(modele.champs)) {
+    const v = $('f-' + nom).value;
+    client[nom] = regle.valeurs ? v : Number(v);
+  }
+  try {
+    const res = await appeler('score', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(client)});
+    alerter();
+    afficherResultat(client, res);
+  } catch (e) { alerter(e.message); }
+}
+
+function clientAleatoire() {
+  const entier = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  for (const [nom, regle] of Object.entries(modele.champs)) {
+    $('f-' + nom).value = regle.valeurs
+      ? regle.valeurs[entier(0, regle.valeurs.length - 1)]
+      : entier(...(TIRAGE[nom] || [regle.min, regle.max]));
+  }
+  calculer();
+}
+
+async function demarrer() {
+  dessinerArc(0, '#1c2d42');
+  try { modele = await appeler('modele'); }
+  catch (e) { $('model-badge').textContent = 'API indisponible'; alerter(e.message); return; }
+  construireFormulaire();
+  afficherModele();
+  $('formulaire').addEventListener('submit', e => { e.preventDefault(); calculer(); });
+  $('btn-aleatoire').addEventListener('click', clientAleatoire);
+  for (const b of $('formulaire').querySelectorAll('button')) b.disabled = false;
+  calculer();
+}
+demarrer();
 </script>
 </body>
 </html>

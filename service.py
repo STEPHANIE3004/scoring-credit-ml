@@ -25,6 +25,18 @@ def decision(prob: float) -> str:
     return "ACCORDE" if prob < SEUIL_DECISION else "REFUSE OU CONDITIONS RENFORCEES"
 
 
+def noms_variables(pipe) -> list[str]:
+    """Variables d'origine, dans l'ordre vu par le classifieur (après le preprocessing)."""
+    return [n.split("__", 1)[1] for n in pipe.named_steps["pre"].get_feature_names_out()]
+
+
+def importances_variables(pipe) -> list[dict]:
+    """Importance de chaque variable dans le modèle, de la plus forte à la plus faible."""
+    paires = zip(noms_variables(pipe), pipe.named_steps["clf"].feature_importances_)
+    return [{"variable": nom, "importance": round(float(imp), 4)}
+            for nom, imp in sorted(paires, key=lambda p: p[1], reverse=True)]
+
+
 def scorer_client(pipe, client: dict, colonnes: list[str]) -> dict:
     """Score un client. `colonnes` = variables vues à l'entraînement, dans l'ordre."""
     X = pd.DataFrame([{c: client[c] for c in colonnes}])

@@ -32,6 +32,8 @@ from xgboost import XGBClassifier
 from imblearn.over_sampling import SMOTE
 from imblearn.pipeline import Pipeline as ImbPipeline
 
+from service import noms_variables
+
 RANDOM_STATE = 42
 TEST_SIZE    = 0.2
 N_SPLITS     = 5
@@ -257,10 +259,10 @@ def visualiser(resultats, y_test, best_nom):
         xgb_pipe = resultats["XGBoost + SMOTE"]["pipe"]
         clf = xgb_pipe.named_steps["clf"]
         importances = clf.feature_importances_
-        # noms de features generiques (apres ColumnTransformer)
-        feat_names = ["feat_{}".format(i) for i in range(len(importances))]
+        feat_names = noms_variables(xgb_pipe)
         idx = np.argsort(importances)[-12:]  # top 12
         ax5.barh(np.array(feat_names)[idx], importances[idx], color="#d62728")
+        ax5.tick_params(axis="y", labelsize=7)
         ax5.set_title("Feature Importance\n(XGBoost + SMOTE)")
         ax5.grid(axis="x", alpha=0.3)
 
