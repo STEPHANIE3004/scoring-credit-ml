@@ -1,4 +1,4 @@
-# 📊 Scoring Crédit — Pipeline ML Bancaire (Bâle II / Bâle III)
+# 📊 Scoring Crédit : Pipeline ML Bancaire (Bâle II / Bâle III)
 
 Pipeline complet de machine learning pour le calcul de **Probability of Default (PD)**, sur le **German Credit Dataset (UCI)**. Couvre l'intégralité du cycle : preprocessing → entraînement → rééquilibrage SMOTE → métriques réglementaires → scoring en production.
 
@@ -15,12 +15,12 @@ Ce pipeline implémente les **mêmes étapes qu'un modèle de scoring bancaire r
 
 | Étape | Implémentation |
 |-------|---------------|
-| Dataset | **German Credit (UCI via OpenML)** — 1000 clients, 20 variables réelles |
-| Preprocessing | `ColumnTransformer` — imputation, OrdinalEncoder, StandardScaler |
+| Dataset | **German Credit (UCI via OpenML)**, 1000 clients, 20 variables réelles |
+| Preprocessing | `ColumnTransformer` : imputation, OrdinalEncoder, StandardScaler |
 | Modélisation | Logistic Regression, Random Forest, Gradient Boosting, **XGBoost** |
 | Rééquilibrage | **SMOTE** sur les données d'entraînement (30 % de défauts) |
-| Validation | Stratified K-Fold 5 splits — zéro data leakage |
-| Métriques Bâle II | **AUC-ROC, Gini, KS-Statistic** — standard industrie |
+| Validation | Stratified K-Fold 5 splits, zéro data leakage |
+| Métriques Bâle II | **AUC-ROC, Gini, KS-Statistic** (standard industrie) |
 | Scoring production | Nouvelle instance → PD% + score 0–1000 + décision |
 | Persistance | Sauvegarde joblib du meilleur modèle |
 
@@ -40,7 +40,7 @@ Mesures sur un seul découpage (200 clients de test). En validation croisée ré
 **Lecture des métriques :**  
 - **AUC-ROC** : capacité discriminante globale (1 = parfait, 0.5 = aléatoire). Seuil acceptable Bâle II : > 0.70 ✅  
 - **Gini = 2×AUC−1** : indicateur standard banques françaises (Gini > 0.50 = bon modèle) ✅  
-- **KS-Statistic** : écart max entre distribution bons/mauvais payeurs — mesure le pouvoir de tri au seuil optimal
+- **KS-Statistic** : écart max entre distribution bons/mauvais payeurs (mesure le pouvoir de tri au seuil optimal)
 
 ---
 
@@ -98,7 +98,7 @@ Le client de démonstration (compte courant ≥ 200, crédit de 5 000 sur 12 moi
 
 ---
 
-## 🔧 Dataset — German Credit (UCI)
+## 🔧 Dataset : German Credit (UCI)
 
 20 variables réelles collectées sur 1000 clients allemands (Statlog German Credit Data, 1994) :
 
@@ -131,13 +131,13 @@ Le pipeline garantit l'absence de data leakage : `fit` uniquement sur le train s
 
 ## ⚠️ Limites connues
 
-**Pas de calibration de probabilité.** La PD brute du modèle n'est pas calibrée par isotonic regression ou Platt scaling — nécessaire en banque pour que `PD = 5%` signifie réellement "5 clients sur 100 font défaut".
+**Pas de calibration de probabilité.** La PD brute du modèle n'est pas calibrée par isotonic regression ou Platt scaling, nécessaire en banque pour que `PD = 5%` signifie réellement "5 clients sur 100 font défaut".
 
 **Pas de validation temporelle (backtesting).** Un vrai modèle Bâle II est validé sur des fenêtres temporelles out-of-time, pas seulement en train/test split. Cette étape nécessite des données historiques datées.
 
 **Interprétabilité limitée.** Random Forest et Gradient Boosting produisent les meilleures métriques mais sont des boîtes noires. En banque, la Logistic Regression est souvent préférée pour satisfaire aux exigences d'explicabilité réglementaire (SREP, EBA guidelines).
 
-**Taille du dataset.** Le German Credit UCI (1000 clients) est un benchmark académique reconnu mais reste petit pour un modèle en production réelle — un portefeuille bancaire comporte typiquement plusieurs dizaines de milliers de clients.
+**Taille du dataset.** Le German Credit UCI (1000 clients) est un benchmark académique reconnu mais reste petit pour un modèle en production réelle : un portefeuille bancaire comporte typiquement plusieurs dizaines de milliers de clients.
 
 ---
 
@@ -172,4 +172,4 @@ python scoring_credit.py
 
 ## 👩‍💻 Auteure
 
-**Vanelle Stéphanie MANGOUA** — Recherche d'alternance en IA & Systèmes Embarqués
+**Vanelle Stéphanie MANGOUA** (recherche d'alternance en IA & Systèmes Embarqués)
